@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tic-Tac-Toe Plotter Simulator</title>
+  <link rel="stylesheet" href="tracker.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Tic-Tac-Toe Plotter Simulator</h1>
+    <span id="status">Waiting for game</span>
+  </header>
+
+  <main>
+    <section class="plot-area" aria-label="Plotter movement preview">
+      <canvas id="plot" width="720" height="720"></canvas>
+    </section>
+
+    <aside>
+      <section>
+        <h2>Board</h2>
+        <div id="board" class="board" aria-label="Tic-tac-toe board"></div>
+      </section>
+
+      <section>
+        <h2>State</h2>
+        <dl>
+          <div><dt>Move</dt><dd id="label">None</dd></div>
+          <div><dt>AI</dt><dd id="aiMove">None</dd></div>
+          <div><dt>Result</dt><dd id="result">Active</dd></div>
+          <div><dt>Pen</dt><dd id="pen">Up</dd></div>
+          <div><dt>Position</dt><dd id="position">0, 0</dd></div>
+        </dl>
+      </section>
+
+      <section>
+        <h2>Playback</h2>
+        <div class="buttons">
+          <button id="play" type="button">Play</button>
+          <button id="pause" type="button">Pause</button>
+          <button id="reset" type="button">Reset</button>
+          <button id="reload" type="button">Reload</button>
+        </div>
+      </section>
+
+      <section class="commands">
+        <h2>Latest robot commands</h2>
+        <pre id="commandText">No commands yet.</pre>
+      </section>
+    </aside>
+  </main>
+
+  <script src="tracker.js"></script>
+</body>
+</html>
