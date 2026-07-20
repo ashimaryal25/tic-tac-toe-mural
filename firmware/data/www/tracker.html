@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mural Command Tracker</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="tracker.css">
+</head>
+<body>
+  <main class="tracker-app">
+    <aside class="sidebar">
+      <div class="brand-row">
+        <h1>Mural Command Tracker</h1>
+        <div class="status" id="statusText">idle</div>
+      </div>
+
+      <section class="section">
+        <h2>Plane</h2>
+        <div class="field-grid">
+          <label>
+            Width
+            <input id="planeWidthInput" type="number" min="1" step="1" value="600">
+          </label>
+          <label>
+            Height / h
+            <input id="planeHeightInput" type="number" min="1" step="1" value="400">
+          </label>
+          <label>
+            Total / d
+            <input id="totalDistanceInput" type="number" min="0" step="1" value="0">
+          </label>
+          <label>
+            Grid
+            <input id="gridStepInput" type="number" min="5" step="5" value="50">
+          </label>
+        </div>
+        <div class="button-row">
+          <button id="applyMetaButton" type="button">Apply d/h</button>
+          <button id="fitButton" type="button">Fit to commands</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Tic-tac-toe Geometry</h2>
+        <div class="field-grid">
+          <label>
+            Board X
+            <input id="boardXInput" type="number" step="1" value="60">
+          </label>
+          <label>
+            Board Y
+            <input id="boardYInput" type="number" step="1" value="40">
+          </label>
+          <label>
+            Cell
+            <input id="cellSizeInput" type="number" min="20" step="1" value="100">
+          </label>
+          <label>
+            Margin
+            <input id="markMarginInput" type="number" min="1" step="1" value="22">
+          </label>
+        </div>
+        <div class="button-row">
+          <button id="gridSampleButton" type="button">Grid</button>
+          <button id="xSampleButton" type="button">X move</button>
+          <button id="oSampleButton" type="button">O move</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="game-header">
+          <h2>Game</h2>
+          <div class="game-state" id="gameStateText">Your turn</div>
+        </div>
+        <div class="tic-board" id="ticBoard">
+          <button type="button" class="cell-button" data-cell="0"></button>
+          <button type="button" class="cell-button" data-cell="1"></button>
+          <button type="button" class="cell-button" data-cell="2"></button>
+          <button type="button" class="cell-button" data-cell="3"></button>
+          <button type="button" class="cell-button" data-cell="4"></button>
+          <button type="button" class="cell-button" data-cell="5"></button>
+          <button type="button" class="cell-button" data-cell="6"></button>
+          <button type="button" class="cell-button" data-cell="7"></button>
+          <button type="button" class="cell-button" data-cell="8"></button>
+        </div>
+        <div class="button-row">
+          <button id="newGameButton" type="button">New game</button>
+          <button id="cpuFirstButton" type="button">CPU first</button>
+          <button id="syncBoardButton" type="button">Sync board to tracker</button>
+        </div>
+        <div class="move-log" id="moveLog"></div>
+      </section>
+
+      <section class="section stats">
+        <h2>Run</h2>
+        <dl>
+          <div><dt>Progress</dt><dd id="progressText">0%</dd></div>
+          <div><dt>Pen</dt><dd id="penText">up</dd></div>
+          <div><dt>Position</dt><dd id="positionText">0, 0</dd></div>
+          <div><dt>Drawn distance</dt><dd id="drawnText">0</dd></div>
+          <div><dt>Commands</dt><dd id="countText">0</dd></div>
+          <div><dt>Errors</dt><dd id="errorCountText">0</dd></div>
+        </dl>
+        <div class="button-row">
+          <button id="playButton" type="button">Play</button>
+          <button id="pauseButton" type="button">Pause</button>
+          <button id="stepButton" type="button">Step</button>
+          <button id="resetButton" type="button">Reset</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <header class="toolbar">
+        <div>
+          <h2>XY Plane</h2>
+          <p>Origin is top-left. Positive X goes right, positive Y goes down.</p>
+        </div>
+        <div class="legend">
+          <span><i class="travel-key"></i>travel</span>
+          <span><i class="draw-key"></i>draw</span>
+          <span><i class="pending-key"></i>pending</span>
+        </div>
+      </header>
+      <div class="canvas-shell">
+        <canvas id="trackerCanvas"></canvas>
+      </div>
+      <section class="bottom-grid">
+        <div class="commands-panel">
+          <div class="panel-title">
+            <h2>Commands</h2>
+            <button id="validateButton" type="button">Validate</button>
+          </div>
+          <textarea id="commandsInput" spellcheck="false"></textarea>
+        </div>
+        <div class="report-panel">
+          <div class="panel-title">
+            <h2>Validation</h2>
+            <button id="copyButton" type="button">Copy</button>
+          </div>
+          <pre id="reportOutput"></pre>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script src="tracker.js"></script>
+</body>
+</html>
