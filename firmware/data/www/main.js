@@ -527,7 +527,6 @@ function adaptToState(state) {
             }
             break;
         case "PenCalibration":
-            $.post("/setServo", {angle: 90});
             $("#penCalibrationSlide").show();
             break;
         case "SvgSelect":

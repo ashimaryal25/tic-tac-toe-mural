@@ -13,6 +13,7 @@ class SetTopDistancePhase : public CommandHandlingPhase {
     void setTopDistance(AsyncWebServerRequest *request);
     void setServo(AsyncWebServerRequest *request);
     void estepsCalibration(AsyncWebServerRequest *request);
+    void resumeTopDistance(AsyncWebServerRequest *request);
     const char* getName();
 };
 #endif

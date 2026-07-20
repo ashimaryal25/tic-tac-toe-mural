@@ -9,12 +9,66 @@ using namespace std;
 
 Runner::Runner(Movement *movement, Pen *pen, Display *display) {
     stopped = true;
+    progress = 0;
+    runId = 0;
+    currentTask = NULL;
+    finishingSequence[0] = NULL;
+    runState = Idle;
+    stopRequested = false;
     this->movement = movement;
     this->pen = pen;
     this->display = display;
 }
 
+const char* Runner::getRunStatus() {
+    if (stopRequested) {
+        return "stopping";
+    }
+    switch (runState) {
+        case Idle: return "idle";
+        case Running: return "running";
+        case Completed: return "completed";
+        case Aborted: return "aborted";
+        case Error: return "error";
+        default: return "error";
+    }
+}
+
+void Runner::cleanupTasks() {
+    if (currentTask != NULL) {
+        delete currentTask;
+        currentTask = NULL;
+    }
+    for (int i = 0; i < int(end(finishingSequence) - begin(finishingSequence)); i++) {
+        if (finishingSequence[i] != NULL) {
+            delete finishingSequence[i];
+            finishingSequence[i] = NULL;
+        }
+    }
+    if (openedFile) {
+        openedFile.close();
+    }
+}
+
+void Runner::requestStop() {
+    if (!stopped || movement->isMoving()) {
+        stopRequested = true;
+    }
+}
+
+void Runner::performStop() {
+    movement->stopAndHold();
+    if (pen->isDown()) {
+        pen->slowUp();
+    }
+    cleanupTasks();
+    stopped = true;
+    stopRequested = false;
+    runState = Aborted;
+}
+
 void Runner::initTaskProvider() {
+    cleanupTasks();
     openedFile = LittleFS.open("/commands");
     if (!openedFile || !openedFile.available()) {
         Serial.println("Failed to open file");
@@ -26,6 +80,7 @@ void Runner::initTaskProvider() {
         totalDistance = line.substring(1, line.length() - 1).toDouble();
     } else {
         Serial.println("Bad file - no distance");
+        openedFile.close();
         throw std::invalid_argument("bad file");
     }
 
@@ -35,24 +90,47 @@ void Runner::initTaskProvider() {
         // we actually dont need it, just validating
     } else {
         Serial.println("Bad file - no height");
+        openedFile.close();
         throw std::invalid_argument("bad file");
     }
 
     Serial.println("Total distance to travel: " + String(totalDistance));
 
     distanceSoFar = 0;
-    progress = -1; // so 0% appears right away
+    progress = 0;
     startPosition = movement->getCoordinates();
+    sequenceIx = 0;
 
-    auto homeCoordinates = movement->getHomeCoordinates();
-    finishingSequence[0] = new InterpolatingMovementTask(movement, homeCoordinates);
+    auto parkCoordinates = movement->getParkCoordinates();
+    finishingSequence[0] = new InterpolatingMovementTask(
+        movement,
+        parkCoordinates,
+        moveSpeedSteps
+    );
 }
 
 void Runner::start() {
-    initTaskProvider();
-    currentTask = getNextTask();
-    currentTask->startRunning();
-    stopped = false;
+    if (!canAcceptBatch()) {
+        throw std::invalid_argument("Runner is not ready for a new batch");
+    }
+
+    stopRequested = false;
+    try {
+        initTaskProvider();
+        currentTask = getNextTask();
+        if (currentTask == NULL) {
+            throw std::invalid_argument("No drawable commands");
+        }
+        runId++;
+        stopped = false;
+        runState = Running;
+        currentTask->startRunning();
+    } catch (...) {
+        cleanupTasks();
+        stopped = true;
+        runState = Error;
+        throw;
+    }
 }
 
 Task *Runner::getNextTask()
@@ -78,7 +156,8 @@ Task *Runner::getNextTask()
             auto x = line.substring(0, line.indexOf(" ")).toDouble();
             auto y = line.substring(line.indexOf(" ") + 1).toDouble();
             targetPosition = Movement::Point(x, y);
-            return new InterpolatingMovementTask(movement, targetPosition);
+            const int speed = pen->isDown() ? printSpeedSteps : moveSpeedSteps;
+            return new InterpolatingMovementTask(movement, targetPosition, speed);
         }
     }
     else
@@ -86,12 +165,13 @@ Task *Runner::getNextTask()
         if (sequenceIx < (end(finishingSequence) - begin(finishingSequence))) {
             auto currentIx = sequenceIx;
             sequenceIx = sequenceIx + 1;
-            return finishingSequence[currentIx];
+            Task *task = finishingSequence[currentIx];
+            finishingSequence[currentIx] = NULL;
+            return task;
         } else {
             // DistanceState::storeDistance(movement->getTopDistance());
             delay(200);
-            ESP.restart();
-            // unreachable
+            openedFile.close();
             return NULL;
         }
     }
@@ -99,6 +179,12 @@ Task *Runner::getNextTask()
 
 void Runner::run()
 {
+    if (stopRequested)
+    {
+        performStop();
+        return;
+    }
+
     if (stopped)
     {
         return;
@@ -122,6 +208,7 @@ void Runner::run()
 
         }
         delete currentTask;
+        currentTask = NULL;
         currentTask = getNextTask();
         if (currentTask != NULL)
         {
@@ -129,7 +216,9 @@ void Runner::run()
         }
         else
         {
+            progress = 100;
             stopped = true;
+            runState = Completed;
         }
     }
 }

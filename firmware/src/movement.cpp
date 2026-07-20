@@ -28,20 +28,30 @@ void Movement::setTopDistance(const int distance) {
     Serial.printf("Top distance set to %s\n", String(distance));
     topDistance = distance;                         // = d_pins [mm]
 
-    minSafeY = safeYFraction * topDistance;         // = top_margin * d_pins [mm]
+    // Shift the logical image origin upward while leaving the physical home
+    // unchanged via the paired HOME_Y_OFFSET_MM adjustment in movement.h.
+    minSafeY = safeYFraction * topDistance - DRAWING_ORIGIN_Y_SHIFT_MM;
     minSafeXOffset = safeXFraction * topDistance;   // = side_margin * d_pins [mm]
     width = topDistance - 2 * minSafeXOffset;       // width of the drawing area [mm]
 };
 
 void Movement::resumeTopDistance(int distance /* = d_pin in mm */) {
     setTopDistance(distance);
-    homed = true;
-
     const Point homeCoordinates = getHomeCoordinates();
-    X = homeCoordinates.x;
-    Y = homeCoordinates.y;
+    resumeTopDistance(distance, homeCoordinates.x, homeCoordinates.y);
+}
 
-    const Lengths lengths = getBeltLengths(homeCoordinates.x, homeCoordinates.y);
+void Movement::resumeTopDistance(int distance, const double currentX, const double currentY) {
+    setTopDistance(distance);
+    if (currentX < 0 || (currentX - 1) > width || currentY < 0) {
+        throw std::invalid_argument("Invalid resume coordinates");
+    }
+
+    homed = true;
+    X = currentX;
+    Y = currentY;
+
+    const Lengths lengths = getBeltLengths(currentX, currentY);
     leftMotor->setCurrentPosition(lengths.left);
     rightMotor->setCurrentPosition(lengths.right);
 
@@ -105,13 +115,21 @@ Movement::Point Movement::getHomeCoordinates() {
     return Point(width / 2, HOME_Y_OFFSET_MM);
 }
 
+Movement::Point Movement::getParkCoordinates() {
+    if (topDistance == -1) {
+        return Point(0, 0);
+    }
+
+    return Point(width / 2, PARK_Y_OFFSET_MM);
+}
+
 int Movement::extendToHome()
 {
     setOrigin();
 
     auto homeCoordinates = getHomeCoordinates();
     startedHoming = true;
-    auto moveTime = beginLinearTravel(homeCoordinates.x, homeCoordinates.y, moveSpeedSteps);
+    auto moveTime = beginLinearTravel(homeCoordinates.x, homeCoordinates.y, homingSpeedSteps);
     return int(ceil(moveTime));
 };
 
@@ -129,6 +147,17 @@ void Movement::runSteppers()
         }
     }
 };
+
+void Movement::stopAndHold()
+{
+    // Stop at the current step positions without disabling the driver outputs.
+    // The suspended gondola needs the motors to retain holding torque.
+    leftMotor->moveTo(leftMotor->currentPosition());
+    rightMotor->moveTo(rightMotor->currentPosition());
+    leftMotor->setSpeed(0);
+    rightMotor->setSpeed(0);
+    moving = false;
+}
 
 inline void Movement::getLeftTangentPoint(const double frameX, const double frameY, const double gamma, double& x_PL, double& y_PL) const {
     // Input frameX and frameY are the coordinates of the pen center.
@@ -412,10 +441,10 @@ void Movement::extend1000mm() {
     const int steps = int((1000 / circumference) * stepsPerRotation);   
 
     leftMotor->move(steps);
-    leftMotor->setSpeed(moveSpeedSteps);
+    leftMotor->setSpeed(homingSpeedSteps);
 
     rightMotor->move(steps);
-    rightMotor->setSpeed(moveSpeedSteps);
+    rightMotor->setSpeed(homingSpeedSteps);
 
     moving = true;
 }

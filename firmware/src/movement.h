@@ -6,8 +6,13 @@
 #include "display.h"
 
 // Motor driver parameters.
-constexpr int printSpeedSteps = 500;
-constexpr int  moveSpeedSteps = 1500;
+// Pen-down speed. 1200 is an unverified exhibition test value (was 900).
+constexpr int printSpeedSteps = 1500;
+// Normal pen-up/positioning speed. 1500 is the physically proven stable value;
+// 1700 and 3000 caused brownouts, while 2000 triggered a watchdog reset.
+constexpr int moveSpeedSteps = 1500;
+// Homing and calibration speed, kept at 1500 to preserve accuracy and safety.
+constexpr int homingSpeedSteps = 1500;
 constexpr long INFINITE_STEPS = 999999999;
 constexpr long acceleration = 999999999;  // Essentially infinite, causing instant stop / start
 constexpr int stepsPerRotation = 200 * 8; // 1/8 microstepping
@@ -30,7 +35,13 @@ constexpr double d_m = 10.0 + d_p;  // [mm] Distance from line connecting tangen
                                     // The point where d_m and d_t meet shall be called Q.
                                     // The center of mass sits roughly at the bottom of the pen opening.
 constexpr double belt_elongation_coefficient = 5e-5; // [m/N] elongation of the belts under force.
-const int HOME_Y_OFFSET_MM = 350;   // Y coordinate of mural home position in image coordinate system [mm].
+// Tic-tac-toe geometry. Move the logical drawing origin upward without moving
+// the already-calibrated physical home. At d_pins=1300, the upstream top
+// margin is 260 mm. Subtracting 110 mm leaves a 150 mm physical top margin.
+constexpr double DRAWING_ORIGIN_Y_SHIFT_MM = 110.0;
+constexpr double PHYSICAL_HOME_Y_OFFSET_MM = 350.0;
+constexpr double HOME_Y_OFFSET_MM = PHYSICAL_HOME_Y_OFFSET_MM + DRAWING_ORIGIN_Y_SHIFT_MM;
+constexpr double PARK_Y_OFFSET_MM = HOME_Y_OFFSET_MM + 70.0;
 
 
 // Margins used for transformations of the coordinate systems:
@@ -111,17 +122,20 @@ public:
     Point getCoordinates();
     void setTopDistance(const int distance);
     void resumeTopDistance(const int distance);
+    void resumeTopDistance(const int distance, const double currentX, const double currentY);
     int getTopDistance();
     void leftStepper(const int dir);
     void rightStepper(const int dir);
     int extendToHome();
     void runSteppers();
+    void stopAndHold();
     float beginLinearTravel(double x, double y, int speed);
 
     // Used for calibration of the esteps.
     void extend1000mm(); 
 
     Point getHomeCoordinates();
+    Point getParkCoordinates();
     void disableMotors();
 };
 

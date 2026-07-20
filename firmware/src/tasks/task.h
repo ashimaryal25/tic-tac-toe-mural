@@ -2,6 +2,7 @@
 #define Task_h
 class Task {
     public:
+    virtual ~Task() = default;
     virtual void startRunning() = 0;
     virtual bool isDone() = 0;
     virtual const char* name() = 0;

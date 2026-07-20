@@ -15,6 +15,9 @@ class PhaseManager {
     Phase* svgSelectPhase;
     Phase* beginDrawingPhase;
     Movement* movement;
+    Runner* runner;
+    uint32_t bootId;
+    String bootResetReason;
     public:
     enum PhaseNames {RetractBelts, SetTopDistance, ExtendToHome, PenCalibration, SvgSelect, BeginDrawing};
     PhaseManager(Movement* movement, Pen* pen, Runner* runner, AsyncWebServer* server);
