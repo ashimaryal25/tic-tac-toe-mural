@@ -1,3 +1,6 @@
 __pycache__/
 *.py[cod]
 tracker_state.json
+
+cv_diagnostics/
+.pio/
