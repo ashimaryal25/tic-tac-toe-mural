@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 
 import unittest
 from unittest.mock import patch, MagicMock
+from commands import combine_command_files, generate_o_commands
 from engine import new_board, apply_ai_turn, apply_turn
 from game import HUMAN, AI
 
@@ -76,18 +77,10 @@ class TestGameLoop(unittest.TestCase):
         ai_row, ai_col = turn["ai_move"]
         self.assertEqual(board[ai_row][ai_col], AI)
         
-        # Commands should not contain 'generate_x_commands' but should contain 'generate_o_commands'
-        # Since we modified the command output to only contain AI moves, let's check that
-        # there are commands in the list.
-        self.assertTrue(len(turn["commands"]) > 0)
-
-        # Let's inspect the commands. AI O commands start with circle points.
-        # X commands are not present. Let's make sure the distance header reflects only O drawing.
-        # Let's verify X is NOT drawn. We can check by running an empty board, and ensuring
-        # only O's path exists in the commands.
-        cmd_str = "".join(turn["commands"])
-        # In commands.py, x_path and generate_x_commands are not called.
-        # Let's make sure the command batch contains the header and commands for O, not X.
+        # The plotter draws O only; the human's X is physical input. The batch
+        # must therefore be exactly the O path for the cell the AI chose.
+        expected = combine_command_files(generate_o_commands(ai_row, ai_col))
+        self.assertEqual(turn["commands"], expected)
 
     def test_apply_turn_no_ai_move_on_game_over(self):
         # Setup a board where human wins next turn

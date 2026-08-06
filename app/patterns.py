@@ -33,14 +33,3 @@ def o_path(row, col):
         "radius": radius,
     }
 
-
-def x_path(row, col):
-    x0 = BOARD_X + col * CELL_SIZE
-    y0 = BOARD_Y + row * CELL_SIZE
-    padding = CELL_SIZE * 0.25
-
-    return [
-        ((x0 + padding, y0 + padding), (x0 + CELL_SIZE - padding, y0 + CELL_SIZE - padding)),
-        ((x0 + CELL_SIZE - padding, y0 + padding), (x0 + padding, y0 + CELL_SIZE - padding)),
-    ]
-

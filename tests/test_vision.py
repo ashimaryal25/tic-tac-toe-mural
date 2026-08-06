@@ -41,21 +41,6 @@ def generate_localizable_board(board_state=None):
     return img
 
 
-class TestRoiConfiguration(unittest.TestCase):
-    def test_roi_parsing(self):
-        # Test valid parsing
-        self.assertEqual(vision.parse_roi("10,20,30,40"), (10, 20, 30, 40))
-        self.assertEqual(vision.parse_roi(" 5 , 6 , 7 , 8 "), (5, 6, 7, 8))
-        self.assertIsNone(vision.parse_roi(None))
-        self.assertIsNone(vision.parse_roi(""))
-
-        # Test invalid parsing
-        with self.assertRaises(ValueError):
-            vision.parse_roi("10,20,30")
-        with self.assertRaises(ValueError):
-            vision.parse_roi("10,20,30,abc")
-
-
 class TestGridLocalization(unittest.TestCase):
     def test_synthetic_grid_localization_success(self):
         # Create a white background 600x600 image

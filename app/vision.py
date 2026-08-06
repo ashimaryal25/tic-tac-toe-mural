@@ -1,9 +1,17 @@
-"""Production computer-vision slice for the wall-plotter Tic-Tac-Toe game.
+"""Computer vision for the wall-plotter Tic-Tac-Toe game.
 
-Transported verbatim from the physical `cv-camera` implementation that was
-developed and debugged against the real camera and wall board. Algorithms,
-thresholds, status strings and return shapes are unchanged; only code that is
-unreachable from the live camera game path has been removed.
+Reads the physical board from a webcam. The pipeline:
+
+  1. Locate the drawn grid anywhere in the camera frame (the four inner
+     intersections of the '#').
+  2. Warp that region to a top-down 600x600 square so each cell sits at a
+     fixed pixel box.
+  3. Classify every cell as empty, X (human, hand-drawn) or O (plotter-drawn),
+     using a multi-frame vote for stability.
+
+It also owns the camera session and the motion checks that stop a frame
+captured mid-movement from being misread. Thresholds and status strings are
+tuned against the real camera and wall board.
 """
 
 import numpy as np
@@ -608,23 +616,6 @@ def detect_grid_boundaries(img):
         "hough_x_lines": hough_x_lines,
         "hough_y_lines": hough_y_lines,
     }
-
-
-def parse_roi(roi_str):
-    """
-    Parses a comma-separated ROI string (x,y,w,h) into a tuple of 4 integers.
-    Raises ValueError on invalid format or non-integer values.
-    """
-    if not roi_str:
-        return None
-    parts = [p.strip() for p in roi_str.split(",")]
-    if len(parts) != 4:
-        raise ValueError(f"ROI must be format x,y,w,h (got: {roi_str})")
-    try:
-        x, y, w, h = map(int, parts)
-    except ValueError as e:
-        raise ValueError(f"ROI values must be integers (got: {roi_str})") from e
-    return (x, y, w, h)
 
 
 def _to_float(value):

@@ -1,6 +1,6 @@
 import math
 import patterns
-from patterns import board_lines, o_path, x_path
+from patterns import board_lines, o_path
 
 BOARD_HEIGHT = 300
 BOARD_WIDTH = 300
@@ -15,9 +15,7 @@ def point_to_command(point):
 
 
 def distance_between(a, b):
-    ax, ay = a
-    bx, by = b
-    return math.sqrt((bx - ax) ** 2 + (by - ay) ** 2)
+    return math.dist(a, b)
 
 
 def add_line(commands, start, end):
@@ -56,18 +54,6 @@ def generate_board_commands():
     commands = []
 
     for start, end in board_lines():
-        add_line(commands, start, end)
-
-    commands.append("p0")
-    add_park(commands)
-    height = COMMAND_HEIGHT if COMMAND_HEIGHT is not None else BOARD_HEIGHT
-    return add_headers(commands, height)
-
-
-def generate_x_commands(row, col):
-    commands = []
-
-    for start, end in x_path(row, col):
         add_line(commands, start, end)
 
     commands.append("p0")
