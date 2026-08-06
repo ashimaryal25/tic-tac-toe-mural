@@ -44,7 +44,6 @@ It is a library, not a command-line tool. The pieces are:
   `capture_camera_frame` is the one-shot convenience wrapper.
 - `save_move_diagnostic` persists the frame, its warp and the debug payload for an
   accepted or rejected scan.
-- `parse_roi` validates the `--cv-roi x,y,w,h` configuration option.
 
 Run the deterministic CV checks with:
 
@@ -56,5 +55,56 @@ python -m pip install -r requirements.txt
 python -m unittest tests.test_vision
 ```
 
-No physical plotter, camera or network is contacted by the tests. The game loop,
-plotter client and ESP32 firmware are added in later stages.
+## Integrated game loop
+
+The production loop is in [`app/main.py`](app/main.py). It combines the game
+engine, the live-camera reader, plotter command generation, state persistence,
+and the plotter HTTP client. The integrated application is camera-driven; the
+terminal and still-image test paths are intentionally not included.
+
+Use [`app/play.py`](app/play.py) only when the physical plotter and external
+camera are deliberately connected and ready. For safe local verification, run:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+No physical plotter, camera or network is contacted by this test suite.
+
+## Firmware
+
+The ESP32 firmware that runs the plotter is in [`firmware/`](firmware). It's
+built on [nikivanov/mural](https://github.com/nikivanov/mural), which is
+licensed CC BY-NC 4.0 — so that part isn't mine, and the licence is kept in
+[`firmware/LICENSE.md`](firmware/LICENSE.md).
+
+What I added on top is the bit the game talks to: the `/getState` fields that
+let the app notice when the plotter reboots mid-drawing, plus park handling and
+resume calibration so a lost position fails safe instead of guessing. That work
+is its own commit if you want to see exactly what changed.
+
+### Physical launch and reset recovery
+
+The production launcher verifies `mural.local` against the Mural `/getState`
+API and, when mDNS is stale after a reboot, discovers the plotter's new DHCP
+address by scanning the local hotspot. The verified numeric URL is then pinned
+for that game process. `--plotter-url http://<current-ip>` remains available as
+an explicit override; a bare IP such as `--plotter-url 192.168.137.250` also
+works. The launcher uses the full-grid-proven pen-down angle `50`; lower-angle
+calibration experiments are not production defaults. It does not send a
+calibration line or automatic positioning move.
+
+After any reset, use `--parked` only when the gondola is physically at the known
+park coordinate `(390,530)` **right now**. If a reset happened during a draw,
+the stopped point is not park and the firmware coordinates are lost; return the
+gondola to the known park before launching. Then start a fresh-board game with:
+
+```powershell
+python app/play.py --parked
+```
+
+To retain a grid already on the wall:
+
+```powershell
+python app/play.py --parked --existing
+```
