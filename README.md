@@ -2,6 +2,10 @@
 
 Development stages for an autonomous wall-plotter Tic-Tac-Toe game.
 
+## Demo
+
+![Wall-plotter Tic-Tac-Toe demo](assets/demo.gif)
+
 ## Prototypes
 
 - [`prototypes/terminal`](prototypes/terminal) — terminal-controlled game with plotter-command previews.
