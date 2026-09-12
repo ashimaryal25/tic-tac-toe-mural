@@ -181,7 +181,7 @@ The upstream Mural firmware is licensed under CC BY-NC 4.0. Its licence is inclu
 Python 3.10 or newer is recommended.
 
 ```powershell
-git clone https://github.com/ashimaryal25-ops/tic-tac-toe-mural.git
+git clone https://github.com/ashimaryal25/tic-tac-toe-mural.git
 cd tic-tac-toe-mural
 python -m pip install -r requirements.txt
 ```
