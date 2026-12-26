@@ -165,8 +165,17 @@ def classify_normalized_board(warped, dark_delta=15.0):
                             min(positive, negative) / max(1.0, 4.0 * diagonal_floor),
                         )
                     elif (
+                        (positive >= diagonal_floor) !=
+                        (negative >= diagonal_floor)
+                    ):
+                        # Belts/shadows can cross one cell diagonally. One
+                        # stroke is not an X; wait for the opposing stroke.
+                        label = "."
+                        status = "single_diagonal"
+                        confidence = 1.0
+                    elif (
                         center_occupancy <= 0.12 and
-                        0.05 <= density <= 0.42 and
+                        0.02 <= density <= 0.42 and
                         0.45 <= (bw / max(1.0, float(bh))) <= 2.2
                     ):
                         label = "O"
@@ -197,5 +206,3 @@ def classify_normalized_board(warped, dark_delta=15.0):
             })
         rows.append("".join(row))
     return rows, details
-
-

@@ -293,6 +293,31 @@ class TestDenseBoardLocalization(unittest.TestCase):
 
 
 class TestFullBoardBootstrap(unittest.TestCase):
+    def test_single_diagonal_obstruction_is_ignored(self):
+        image = np.ones((600, 600, 3), dtype=np.uint8) * 255
+        cv2.line(image, (30, 30), (170, 170), (0, 0, 0), 4)
+
+        rows, details = vision.classify_normalized_board(image)
+        cell = next(item for item in details if item["row"] == 0 and item["col"] == 0)
+
+        self.assertEqual(rows[0][0], ".")
+        self.assertEqual(cell["status"], "single_diagonal")
+
+    def test_thin_hollow_circle_is_called_o(self):
+        image = np.ones((600, 600, 3), dtype=np.uint8) * 255
+        for start, end in (
+            ((200, 0), (200, 600)),
+            ((400, 0), (400, 600)),
+            ((0, 200), (600, 200)),
+            ((0, 400), (600, 400)),
+        ):
+            cv2.line(image, start, end, (0, 0, 0), 4)
+        cv2.circle(image, (500, 100), 60, (0, 0, 0), 1)
+
+        rows, _ = vision.classify_normalized_board(image)
+
+        self.assertEqual(rows[0][2], "O")
+
     def test_off_center_x_with_two_long_diagonals_is_not_called_o(self):
         image = np.ones((600, 600, 3), dtype=np.uint8) * 255
         for start, end in (
@@ -505,6 +530,21 @@ class TestFullBoardBootstrap(unittest.TestCase):
         self.assertEqual(status, "verified")
         self.assertEqual(debug["counts"]["O"], 5)
 
+    def test_absolute_robot_verification_sees_faint_commanded_o(self):
+        empty = generate_localizable_board()
+        _, locate_info = vision.locate_board(empty)
+        marked = empty.copy()
+        cv2.circle(marked, (300, 300), 60, (245, 245, 245), 3)
+
+        verified, status, _ = vision.verify_robot_cell(
+            [marked] * 5,
+            locate_info["inner_corners"],
+            expected_move=(1, 1),
+        )
+
+        self.assertTrue(verified)
+        self.assertEqual(status, "verified")
+
     def test_absolute_robot_verification_rejects_an_x_in_the_commanded_cell(self):
         empty = generate_localizable_board()
         _, locate_info = vision.locate_board(empty)
@@ -691,8 +731,12 @@ class TestCameraSessionLifecycle(unittest.TestCase):
         self.assertEqual(mock_cap.read.call_count, 10)
         mock_cap.read.reset_mock()
 
-        # 3. Reads come off the already-open handle.
-        self.assertIs(session.read(), mock_frame)
+        # 3. Live frames are rotated before the exhibition search crop.
+        prepared = session.read()
+        rotated = cv2.rotate(mock_frame, cv2.ROTATE_180)
+        expected = rotated[34:254, 179:448]
+        np.testing.assert_array_equal(prepared, expected)
+        self.assertEqual(prepared.shape, (220, 269, 3))
         self.assertEqual(mock_cap.read.call_count, 1)
         mock_cap.read.reset_mock()
 
@@ -768,11 +812,12 @@ class TestCameraSessionLifecycle(unittest.TestCase):
     def test_capture_camera_frame_robustness(self):
         mock_cap = MagicMock()
         mock_cap.isOpened.return_value = True
-        mock_cap.read.return_value = (True, "mock_frame")
+        mock_frame = np.arange(480 * 640 * 3, dtype=np.uint8).reshape(480, 640, 3)
+        mock_cap.read.return_value = (True, mock_frame)
 
         with patch("cv2.VideoCapture", return_value=mock_cap) as mock_video_capture:
             frame = vision.capture_camera_frame(1)
-            self.assertEqual(frame, "mock_frame")
+            np.testing.assert_array_equal(frame, vision.prepare_camera_frame(mock_frame))
             # Should have called VideoCapture with camera 1 and cv2.CAP_DSHOW first
             mock_video_capture.assert_any_call(1, cv2.CAP_DSHOW)
             mock_cap.release.assert_called()

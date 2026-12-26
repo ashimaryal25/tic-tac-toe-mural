@@ -29,6 +29,7 @@ from .camera import (
     CameraSession,
     capture_camera_frame,
     lock_camera_controls,
+    prepare_camera_frame,
 )
 from .classify import (
     classify_normalized_board,
@@ -52,6 +53,7 @@ __all__ = [
     "CameraSession",
     "capture_camera_frame",
     "lock_camera_controls",
+    "prepare_camera_frame",
     "read_board_state",
     "read_new_human_move",
     "verify_robot_cell",

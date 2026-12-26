@@ -232,7 +232,10 @@ def verify_robot_cell(
 
     labels = []
     for warped in warped_frames:
-        rows, _ = classify_normalized_board(warped)
+        # Plotted O strokes can be much fainter than hand-drawn X strokes.
+        # Verification already knows the only cell allowed to contain new ink,
+        # so use a gentler contrast cutoff here without weakening move reading.
+        rows, _ = classify_normalized_board(warped, dark_delta=8.0)
         labels.append(rows[row][col])
     counts = {"X": 0, "O": 0, ".": 0, "?": 0}
     for label in labels:

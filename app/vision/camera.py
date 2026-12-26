@@ -1,6 +1,21 @@
 import cv2
 
 
+# Permanent exhibition camera: rotate first, then keep only the padded region
+# in which the fixed whiteboard can appear. Fractions make this resolution-independent.
+BOARD_SEARCH_REGION = (0.28, 0.07, 0.70, 0.53)  # left, top, right, bottom
+
+
+def prepare_camera_frame(frame):
+    rotated = cv2.rotate(frame, cv2.ROTATE_180)
+    height, width = rotated.shape[:2]
+    left, top, right, bottom = BOARD_SEARCH_REGION
+    return rotated[
+        round(height * top):round(height * bottom),
+        round(width * left):round(width * right),
+    ]
+
+
 def _to_float(value):
     try:
         return float(value)
@@ -140,7 +155,7 @@ class CameraSession:
         for _ in range(retries):
             ret, frame = self.cap.read()
             if ret and frame is not None:
-                return frame
+                return prepare_camera_frame(frame)
         raise RuntimeError("Failed to read a valid frame after retries.")
 
     def close(self):
@@ -160,5 +175,4 @@ class CameraSession:
 def capture_camera_frame(camera_index):
     with CameraSession(camera_index) as session:
         return session.read()
-
 
